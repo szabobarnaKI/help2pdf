@@ -1,2 +1,52 @@
-# help2pdf
-A Stata command that takes a list of help files or Stata commands as input, and saves all these help files as a merged pdf.
+# help2pdf: Stata help files to one PDF
+
+`help2pdf` writes the help of one or more Stata commands or help files to a single PDF.
+It opens each help in the Viewer and runs `translate @Viewer ..., translator(Viewer2pdf)`
+with the defaults `logo(off) header(off) fontsize(8)`.
+
+- Several sources end up in one PDF; `pagebreak` starts each on a new page.
+- `INCLUDE help` sections are filled in, as in the Viewer.
+- Other Viewer2pdf options (`pagesize(A4)`, `lmargin()`, ...) are passed on; your values override the defaults.
+- The Viewer page it opens is closed again (`keepviewer` leaves it open); your other Viewer pages stay.
+
+Requires Stata 15 or later with the GUI (the Viewer); tested on Stata 19 for Windows.
+
+## Install
+
+From a public GitHub repository:
+
+```stata
+net install help2pdf, from("https://raw.githubusercontent.com/szabobarnaKI/help2pdf/main/") replace
+```
+
+From a local folder holding `help2pdf.pkg`, `stata.toc`, `help2pdf.ado`, `help2pdf.sthlp`:
+
+```stata
+net install help2pdf, from("C:/path/to/folder") replace
+```
+
+Or by hand: copy `help2pdf.ado` and `help2pdf.sthlp` into your PERSONAL ado folder (type `sysdir` in Stata).
+
+## Usage
+
+```stata
+help2pdf regress
+help2pdf regress logit probit using models.pdf, replace pagebreak
+help2pdf "C:/ado/personal/mycmd.sthlp" summarize using docs, fontsize(9) pagesize(A4)
+```
+
+| Option | Meaning |
+|---|---|
+| `using file` | target PDF; default `<first source>.pdf`; `.pdf` added if missing |
+| `replace` | overwrite an existing PDF |
+| `logo()`, `header()`, `fontsize()` | Viewer2pdf settings; defaults `off`, `off`, `8` |
+| `pagebreak` | start each source on a new page |
+| `noseparator` | no line between sources |
+| `keepsmcl(file)` | keep the combined SMCL file |
+| `keepviewer` | leave the Viewer page open |
+
+Command names must be given in full (`regress`, not `reg`).
+
+## Author
+
+Barna Szabó-Söderberg, Karolinska Institutet. Developed using substantial work from Claude AI (Anthropic), with human supervision.

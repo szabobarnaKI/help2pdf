@@ -1,0 +1,13 @@
+v 3
+d help2pdf. Translate one or more Stata help files to a single PDF
+d
+d {cmd:help2pdf} opens the help of each command or help file in the Viewer
+d and writes it to PDF with translate @Viewer, translator(Viewer2pdf),
+d defaults logo(off) header(off) fontsize(8). Several sources give one PDF.
+d
+d Program by Barna Szabó-Söderberg, Karolinska Institutet (barna.szabo@ki.se)
+d Developed using substantial work from Claude AI (Anthropic), with human supervision.
+d Requires: Stata 15 or later, Stata GUI (Viewer)
+d Distribution-Date: 20261127
+f help2pdf.ado
+f help2pdf.sthlp

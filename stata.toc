@@ -1,0 +1,4 @@
+v 3
+d help2pdf: translate Stata help files to a single PDF
+d Program by Barna Szabó-Söderberg
+p help2pdf Translate one or more Stata help files to a single PDF
