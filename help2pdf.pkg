@@ -8,7 +8,7 @@ d manuals. Several sources give one PDF.
 d
 d Program by Barna Szabó-Söderberg, Karolinska Institutet (barna.szabo@ki.se)
 d Developed using substantial work from Claude AI (Anthropic), with human supervision.
-d Requires: Stata 15 or later, Stata GUI (Viewer)
+d Requires: Stata 15 or later (option viewer needs the Stata GUI)
 d Distribution-Date: 20261128
 f help2pdf.ado
 f help2pdf.sthlp

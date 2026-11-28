@@ -13,14 +13,14 @@ and your stored settings are restored afterwards.
 - `pagesize(A4)`, `lmargin()`, `fontsize()`, ... override the defaults; other translator options are passed on.
 - With `viewer`, the Viewer page it opens is closed again (`keepviewer` leaves it open); your other Viewer pages stay.
 
-Requires Stata 15 or later with the GUI (the Viewer); tested on Stata 19 for Windows.
+Requires Stata 15 or later (option `viewer` needs the GUI); tested on Stata 19 for Windows.
 
 ## Install
 
 From a public GitHub repository:
 
 ```stata
-net install help2pdf, from("https://raw.githubusercontent.com/<user>/<repo>/main/<folder>") replace
+net install help2pdf, from("https://raw.githubusercontent.com/szabobarnaKI/help2pdf/main/") replace
 ```
 
 From a local folder holding `help2pdf.pkg`, `stata.toc`, `help2pdf.ado`, `help2pdf.sthlp`:
@@ -43,11 +43,14 @@ help2pdf "C:/ado/personal/mycmd.sthlp" summarize using docs, fontsize(9) pagesiz
 |---|---|
 | `using file` | target PDF; default `<first source>.pdf`; `.pdf` added if missing |
 | `replace` | overwrite an existing PDF |
-| `logo()`, `header()`, `fontsize()` | Viewer2pdf settings; defaults `off`, `off`, `8` |
+| `logo()`, `header()`, `fontsize()` | translator settings; defaults `off`, `off`, `8` |
+| `pagesize()`, `pagewidth()`, `pageheight()` | page; default `custom`, 6.125 x 8.75 in (Stata manuals) |
+| `lmargin()`, `rmargin()`, `tmargin()`, `bmargin()` | margins in inches; defaults 0.375, 0.375, 0.5, 0.5 |
+| `viewer` | use the Viewer and `Viewer2pdf` instead of `smcl2pdf` |
 | `pagebreak` | start each source on a new page |
 | `noseparator` | no line between sources |
 | `keepsmcl(file)` | keep the combined SMCL file |
-| `keepviewer` | leave the Viewer page open |
+| `keepviewer` | with `viewer`: leave the Viewer page open |
 
 Command names must be given in full (`regress`, not `reg`).
 

@@ -51,10 +51,11 @@ enclosed in double quotes.
 {title:Description}
 
 {pstd}
-{cmd:help2pdf} finds the help file of each {it:source} and runs
+{cmd:help2pdf} finds the help file of each {it:source}, writes them into one
+temporary SMCL file, and runs
 
 {phang2}
-{cmd:translate} {it:helpfile} {it:target}{cmd:.pdf, translator(smcl2pdf) logo(off) header(off) fontsize(8)}
+{cmd:translate} {it:smclfile} {it:target}{cmd:.pdf, translator(smcl2pdf) logo(off) header(off) fontsize(8)}
 
 {pstd}
 on the page of the Stata PDF manuals, 6.125 x 8.75 inches, with margins of
@@ -71,12 +72,14 @@ wide Viewer the text runs off the right edge of a small page.
 {pstd}
 {cmd:translate} does not accept {cmd:pagewidth()} and ignores the margin
 options, so {cmd:help2pdf} stores the page size and margins with
-{cmd:translator set} and puts your stored settings back afterwards (read
-quietly with {cmd:translator query}).
+{cmd:translator set} and puts your stored settings back afterwards, also when
+the translation fails. Should Stata stop in between (e.g. you press Break), type
+{cmd:translator reset smcl2pdf} (or {cmd:Viewer2pdf}) to return to Stata's
+defaults.
 
 {pstd}
-If several sources are given, their help files are concatenated into one
-temporary SMCL file first, so the result is a single PDF.
+If several sources are given, their help files are concatenated in that
+temporary file, so the result is a single PDF.
 
 {pstd}
 If {cmd:using} is omitted, the PDF is written to the current directory and named
@@ -106,7 +109,8 @@ Narrow the Viewer window first if lines run off the page.
 {phang}
 {opt pagebreak} starts each source on a new page. It inserts the SMCL tag
 {cmd:{c -(}newpage{c )-}} between sources instead of the separator line. The tag
-is undocumented in Stata, so check the result.
+is undocumented in Stata but works with both {cmd:smcl2pdf} and
+{cmd:Viewer2pdf} (tested on Stata 19).
 
 {phang}
 {opt noseparator} suppresses the horizontal line inserted between sources.
