@@ -1,31 +1,38 @@
-*! version 0.1.9  28nov2026
-*! help2pdf: translate one or more Stata help files to a single PDF via the Viewer
+*! version 0.2.0  28nov2026
+*! help2pdf: translate one or more Stata help files to a single PDF
 program define help2pdf
 	version 15
 
 	syntax anything(name=sources id="command name or help file") [using/] ///
 		[, REPLACE LOGO(passthru) HEADER(passthru) FONTSIZE(passthru)     ///
 		   pagesize(string) pagewidth(real 6.125) pageheight(real 8.75)   ///
-		   lmargin(passthru) rmargin(passthru)                            ///
-		   tmargin(passthru) bmargin(passthru)                            ///
-		   NOSEParator PAGEbreak KEEPsmcl(string) KEEPVIEWer * ]
+		   lmargin(real 0.375) rmargin(real 0.375)                        ///
+		   tmargin(real 0.5) bmargin(real 0.5)                            ///
+		   VIEWer NOSEParator PAGEbreak KEEPsmcl(string) KEEPVIEWer * ]
 
-	// ---- defaults for Viewer2pdf; user-specified values override ---------
+	// ---- defaults; user-specified values override -------------------------
 	if `"`logo'"'     == "" local logo     "logo(off)"
 	if `"`header'"'   == "" local header   "header(off)"
 	if `"`fontsize'"' == "" local fontsize "fontsize(8)"
-	// page of the Stata PDF manuals: 6.125 x 8.75 in (441 x 630 pt).
-	// Side margins of 3/8 in leave 5.375 in = 387 pt, enough for the
-	// 80-column lines of help files at fontsize(8) (80 x 4.8 pt = 384 pt).
-	// A named pagesize() (letter, A4, ...) switches off the custom size.
-	// translate does not take pagewidth()/pageheight() as options
-	// ("option pagewidth() not allowed", Stata 19), so for a custom page the
-	// size is stored with "translator set" and restored afterwards.
+	// Page of the Stata PDF manuals: 6.125 x 8.75 in (441 x 630 pt); side
+	// margins of 3/8 in leave room for ~79 columns at fontsize(8).
+	// Findings (Stata 19):
+	//  - translate rejects pagewidth()/pageheight() and ignores the margin
+	//    options -> page size and margins are stored with "translator set"
+	//    and the user's stored values are restored afterwards;
+	//  - pagewidth can only be set while pagesize is custom;
+	//  - Viewer2pdf wraps paragraphs at the Viewer WINDOW width, so lines run
+	//    off a small page -> default is smcl2pdf on the help file, which wraps
+	//    at the page width; option viewer keeps the Viewer2pdf route.
 	if `"`pagesize'"' == "" local pagesize custom
-	local custom = lower(`"`pagesize'"') == "custom"
-	if `custom' local pagesize ""
-	else        local pagesize `"pagesize(`pagesize')"'
-	local page `"`pagesize' `lmargin' `rmargin' `tmargin' `bmargin'"'
+	if lower(`"`pagesize'"') == "custom" local pagesize custom
+	if "`viewer'" != "" local tr Viewer2pdf
+	else                local tr smcl2pdf
+	local pageset pagesize `pagesize'
+	if "`pagesize'" == "custom" {
+		local pageset `pageset' pagewidth `pagewidth' pageheight `pageheight'
+	}
+	local pageset `pageset' lmargin `lmargin' rmargin `rmargin' tmargin `tmargin' bmargin `bmargin'
 
 	// ---- resolve each source to a help file -------------------------------
 	local files
@@ -52,55 +59,53 @@ program define help2pdf
 	else if lower(substr(`"`using'"', -4, .)) != ".pdf" local using `"`using'.pdf"'
 	if "`replace'" == "" confirm new file `"`using'"'
 
-	// ---- build what goes into the Viewer ----------------------------------
-	// A Viewer page can be closed on its own with
+	// ---- build the SMCL that is translated ---------------------------------
+	// Viewer route: a Viewer page is closed on its own with
 	//     window manage close viewer "<command that opened the page>"
-	// e.g. "help docx" (tested on Stata 19). So the page is opened with a
-	// command whose text we know:
-	//   - a single command name:  help <name>
-	//   - everything else:        view <combined temp file>
+	// so it is opened with a known command: "help <name>" for a single
+	// command name, else "view <combined file>".
+	// smcl2pdf route: always the combined file (INCLUDE lines expanded).
 	local erasetmp 0
-	if `n' == 1 & !`src1isfile' & `"`keepsmcl'"' == "" {
+	local opencmd
+	if "`viewer'" != "" & `n' == 1 & !`src1isfile' & `"`keepsmcl'"' == "" {
 		local opencmd `"help `src1'"'
 	}
 	else {
 		if `"`keepsmcl'"' != "" local smclfile `"`keepsmcl'"'
 		else {
 			tempfile base
-			// the Viewer decides how to render based on the extension
+			// the extension decides how the file is rendered
 			local smclfile `"`base'.sthlp"'
 			local erasetmp 1
 		}
 		_help2pdf_concat `"`smclfile'"' `n' "`noseparator'" "`pagebreak'" `files'
-		if strpos(`"`smclfile'"', " ") local opencmd `"view "`smclfile'""'
-		else                           local opencmd `"view `smclfile'"'
+		if "`viewer'" != "" {
+			if strpos(`"`smclfile'"', " ") local opencmd `"view "`smclfile'""'
+			else                           local opencmd `"view `smclfile'"'
+		}
 	}
 
-	// ---- open in Viewer, translate, close that page -----------------------
-	if `custom' {
-		_help2pdf_pagequery
-		local old_ps `"`r(pagesize)'"'
-		local old_pw `"`r(pagewidth)'"'
-		local old_ph `"`r(pageheight)'"'
-	}
+	// ---- store page settings, translate, restore ---------------------------
+	_help2pdf_pagequery `tr'
+	local restore pagesize custom pagewidth `r(pagewidth)' pageheight `r(pageheight)' ///
+		pagesize `r(pagesize)' lmargin `r(lmargin)' rmargin `r(rmargin)'        ///
+		tmargin `r(tmargin)' bmargin `r(bmargin)'
 	capture noisily {
-		if `custom' {
-			quietly translator set Viewer2pdf pagesize custom
-			quietly translator set Viewer2pdf pagewidth `pagewidth'
-			quietly translator set Viewer2pdf pageheight `pageheight'
+		_help2pdf_tset `tr' `pageset'
+		if "`viewer'" != "" {
+			`opencmd'
+			translate @Viewer `"`using'"', translator(Viewer2pdf) ///
+				`logo' `header' `fontsize' `options' `replace'
 		}
-		`opencmd'
-		translate @Viewer `"`using'"', translator(Viewer2pdf) ///
-			`logo' `header' `fontsize' `page' `options' `replace'
+		else {
+			translate `"`smclfile'"' `"`using'"', translator(smcl2pdf) ///
+				`logo' `header' `fontsize' `options' `replace'
+		}
 	}
 	local rc = _rc
-	if `custom' {
-		// restore the user's stored translator settings
-		if `"`old_pw'"' != "" capture translator set Viewer2pdf pagewidth `old_pw'
-		if `"`old_ph'"' != "" capture translator set Viewer2pdf pageheight `old_ph'
-		if `"`old_ps'"' != "" capture translator set Viewer2pdf pagesize `old_ps'
-	}
-	if "`keepviewer'" == "" {
+	capture _help2pdf_tset `tr' `restore'
+	if _rc di as err "(note: could not restore all stored `tr' settings; see translator query `tr')"
+	if "`viewer'" != "" & "`keepviewer'" == "" {
 		capture window manage close viewer `"`opencmd'"'
 	}
 	if `erasetmp' capture erase `"`smclfile'"'
@@ -110,19 +115,34 @@ program define help2pdf
 end
 
 
-// Read the stored Viewer2pdf page settings from "translator query" output.
-// Returns r(pagesize), r(pagewidth), r(pageheight) (empty if not found).
+// Set translator settings: _help2pdf_tset <translator> <setting value ...>
+// Settings with an empty value are skipped.
+program define _help2pdf_tset
+	gettoken tr 0 : 0
+	while `"`0'"' != "" {
+		gettoken k 0 : 0
+		gettoken v 0 : 0
+		if `"`v'"' != "" quietly translator set `tr' `k' `v'
+	}
+end
+
+
+// Read the stored page settings of a translator from "translator query"
+// output. Returns r(pagesize pagewidth pageheight lmargin rmargin tmargin
+// bmargin) (empty if not found).
 program define _help2pdf_pagequery, rclass
+	args tr
+	local keys pagesize pagewidth pageheight lmargin rmargin tmargin bmargin
 	tempfile base
 	local q `"`base'.log"'
 	tempname lg fh
 	quietly log using `"`q'"', text replace name(`lg')
-	noisily translator query Viewer2pdf
+	noisily translator query `tr'
 	quietly log close `lg'
 	file open `fh' using `"`q'"', read text
 	file read `fh' line
 	while r(eof) == 0 {
-		foreach k in pagesize pagewidth pageheight {
+		foreach k of local keys {
 			if ustrregexm(`"`macval(line)'"', "(^|\s)`k'\s+\|\s+(\S+)") {
 				local `k' = ustrregexs(2)
 			}
@@ -131,9 +151,9 @@ program define _help2pdf_pagequery, rclass
 	}
 	file close `fh'
 	capture erase `"`q'"'
-	return local pagesize   `"`pagesize'"'
-	return local pagewidth  `"`pagewidth'"'
-	return local pageheight `"`pageheight'"'
+	foreach k of local keys {
+		return local `k' `"``k''"'
+	}
 end
 
 

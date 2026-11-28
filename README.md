@@ -1,15 +1,17 @@
 # help2pdf: Stata help files to one PDF
 
 `help2pdf` writes the help of one or more Stata commands or help files to a single PDF.
-It opens each help in the Viewer and runs `translate @Viewer ..., translator(Viewer2pdf)`
-with the defaults `logo(off) header(off) fontsize(8)` on the 6.125 x 8.75 in
-page of the Stata PDF manuals (`pagesize(custom) pagewidth(6.125) pageheight(8.75)`,
-margins 0.375 in left/right, 0.5 in top/bottom).
+It runs `translate <helpfile> target.pdf, translator(smcl2pdf)` with the defaults
+`logo(off) header(off) fontsize(8)` on the 6.125 x 8.75 in page of the Stata PDF manuals
+(margins 0.375 in left/right, 0.5 in top/bottom); paragraphs wrap at the page width.
+Option `viewer` instead opens the help in the Viewer and uses `translate @Viewer ..., translator(Viewer2pdf)`
+(this wraps at the Viewer window width). Page size and margins are set with `translator set`
+and your stored settings are restored afterwards.
 
 - Several sources end up in one PDF; `pagebreak` starts each on a new page.
 - `INCLUDE help` sections are filled in, as in the Viewer.
-- Other Viewer2pdf options (`pagesize(A4)`, `lmargin()`, ...) are passed on; your values override the defaults.
-- The Viewer page it opens is closed again (`keepviewer` leaves it open); your other Viewer pages stay.
+- `pagesize(A4)`, `lmargin()`, `fontsize()`, ... override the defaults; other translator options are passed on.
+- With `viewer`, the Viewer page it opens is closed again (`keepviewer` leaves it open); your other Viewer pages stay.
 
 Requires Stata 15 or later with the GUI (the Viewer); tested on Stata 19 for Windows.
 
