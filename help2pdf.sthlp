@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.8  28nov2026}{...}
+{* *! version 0.1.9  28nov2026}{...}
 {viewerjumpto "Syntax" "help2pdf##syntax"}{...}
 {viewerjumpto "Description" "help2pdf##description"}{...}
 {viewerjumpto "Options" "help2pdf##options"}{...}
@@ -55,7 +55,15 @@ and runs
 
 {phang2}
 {cmd:translate @Viewer} {it:target}{cmd:.pdf, translator(Viewer2pdf) logo(off) header(off) fontsize(8)}
-{cmd:pagesize(custom) pagewidth(6.125) pageheight(8.75) lmargin(0.375) rmargin(0.375) tmargin(0.5) bmargin(0.5)}
+{cmd:lmargin(0.375) rmargin(0.375) tmargin(0.5) bmargin(0.5)}
+
+{pstd}
+on a custom page of 6.125 x 8.75 inches. {cmd:translate} does not accept
+{cmd:pagewidth()} and {cmd:pageheight()}, so {cmd:help2pdf} stores the custom
+size with {cmd:translator set Viewer2pdf} and puts your stored
+{cmd:pagesize}, {cmd:pagewidth} and {cmd:pageheight} back afterwards. To read
+them, it runs {cmd:translator query Viewer2pdf}, whose table is shown in the
+Results window.
 
 {pstd}
 The page size is that of the Stata PDF manuals (6.125 x 8.75 inches). The side
@@ -80,7 +88,8 @@ when missing.
 {phang}
 {opt logo()}, {opt header()}, {opt fontsize()}, {opt pagesize()},
 {opt pagewidth()}, {opt pageheight()} and the four margin options override the
-defaults listed above. Type these options in full; an abbreviation is passed on
+defaults listed above. {opt pagewidth()} and {opt pageheight()} are used only
+with the custom page. Type these options in full; an abbreviation is passed on
 as an extra option next to the default. A named {opt pagesize()}, such as
 {cmd:pagesize(letter)} or {cmd:pagesize(A4)}, drops the default page width and
 height. A larger {opt fontsize()} on the default page may wrap long lines;

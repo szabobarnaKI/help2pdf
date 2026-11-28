@@ -1,11 +1,11 @@
-*! version 0.1.8  28nov2026
+*! version 0.1.9  28nov2026
 *! help2pdf: translate one or more Stata help files to a single PDF via the Viewer
 program define help2pdf
 	version 15
 
 	syntax anything(name=sources id="command name or help file") [using/] ///
 		[, REPLACE LOGO(passthru) HEADER(passthru) FONTSIZE(passthru)     ///
-		   pagesize(string) pagewidth(passthru) pageheight(passthru)      ///
+		   pagesize(string) pagewidth(real 6.125) pageheight(real 8.75)   ///
 		   lmargin(passthru) rmargin(passthru)                            ///
 		   tmargin(passthru) bmargin(passthru)                            ///
 		   NOSEParator PAGEbreak KEEPsmcl(string) KEEPVIEWer * ]
@@ -18,17 +18,14 @@ program define help2pdf
 	// Side margins of 3/8 in leave 5.375 in = 387 pt, enough for the
 	// 80-column lines of help files at fontsize(8) (80 x 4.8 pt = 384 pt).
 	// A named pagesize() (letter, A4, ...) switches off the custom size.
+	// translate does not take pagewidth()/pageheight() as options
+	// ("option pagewidth() not allowed", Stata 19), so for a custom page the
+	// size is stored with "translator set" and restored afterwards.
 	if `"`pagesize'"' == "" local pagesize custom
-	if lower(`"`pagesize'"') == "custom" {
-		if `"`pagewidth'"'  == "" local pagewidth  "pagewidth(6.125)"
-		if `"`pageheight'"' == "" local pageheight "pageheight(8.75)"
-	}
-	local pagesize `"pagesize(`pagesize')"'
-	if `"`lmargin'"' == "" local lmargin "lmargin(0.375)"
-	if `"`rmargin'"' == "" local rmargin "rmargin(0.375)"
-	if `"`tmargin'"' == "" local tmargin "tmargin(0.5)"
-	if `"`bmargin'"' == "" local bmargin "bmargin(0.5)"
-	local page `"`pagesize' `pagewidth' `pageheight' `lmargin' `rmargin' `tmargin' `bmargin'"'
+	local custom = lower(`"`pagesize'"') == "custom"
+	if `custom' local pagesize ""
+	else        local pagesize `"pagesize(`pagesize')"'
+	local page `"`pagesize' `lmargin' `rmargin' `tmargin' `bmargin'"'
 
 	// ---- resolve each source to a help file -------------------------------
 	local files
@@ -80,12 +77,29 @@ program define help2pdf
 	}
 
 	// ---- open in Viewer, translate, close that page -----------------------
+	if `custom' {
+		_help2pdf_pagequery
+		local old_ps `"`r(pagesize)'"'
+		local old_pw `"`r(pagewidth)'"'
+		local old_ph `"`r(pageheight)'"'
+	}
 	capture noisily {
+		if `custom' {
+			quietly translator set Viewer2pdf pagesize custom
+			quietly translator set Viewer2pdf pagewidth `pagewidth'
+			quietly translator set Viewer2pdf pageheight `pageheight'
+		}
 		`opencmd'
 		translate @Viewer `"`using'"', translator(Viewer2pdf) ///
 			`logo' `header' `fontsize' `page' `options' `replace'
 	}
 	local rc = _rc
+	if `custom' {
+		// restore the user's stored translator settings
+		if `"`old_pw'"' != "" capture translator set Viewer2pdf pagewidth `old_pw'
+		if `"`old_ph'"' != "" capture translator set Viewer2pdf pageheight `old_ph'
+		if `"`old_ps'"' != "" capture translator set Viewer2pdf pagesize `old_ps'
+	}
 	if "`keepviewer'" == "" {
 		capture window manage close viewer `"`opencmd'"'
 	}
@@ -93,6 +107,33 @@ program define help2pdf
 	if `rc' exit `rc'
 
 	di as txt `"  pdf written to "' as res `"`using'"'
+end
+
+
+// Read the stored Viewer2pdf page settings from "translator query" output.
+// Returns r(pagesize), r(pagewidth), r(pageheight) (empty if not found).
+program define _help2pdf_pagequery, rclass
+	tempfile base
+	local q `"`base'.log"'
+	tempname lg fh
+	quietly log using `"`q'"', text replace name(`lg')
+	noisily translator query Viewer2pdf
+	quietly log close `lg'
+	file open `fh' using `"`q'"', read text
+	file read `fh' line
+	while r(eof) == 0 {
+		foreach k in pagesize pagewidth pageheight {
+			if ustrregexm(`"`macval(line)'"', "(^|\s)`k'\s+\|\s+(\S+)") {
+				local `k' = ustrregexs(2)
+			}
+		}
+		file read `fh' line
+	}
+	file close `fh'
+	capture erase `"`q'"'
+	return local pagesize   `"`pagesize'"'
+	return local pagewidth  `"`pagewidth'"'
+	return local pageheight `"`pageheight'"'
 end
 
 
