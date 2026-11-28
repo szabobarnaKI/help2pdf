@@ -2,7 +2,9 @@
 
 `help2pdf` writes the help of one or more Stata commands or help files to a single PDF.
 It opens each help in the Viewer and runs `translate @Viewer ..., translator(Viewer2pdf)`
-with the defaults `logo(off) header(off) fontsize(8)`.
+with the defaults `logo(off) header(off) fontsize(8)` on the 6.125 x 8.75 in
+page of the Stata PDF manuals (`pagesize(custom) pagewidth(6.125) pageheight(8.75)`,
+margins 0.375 in left/right, 0.5 in top/bottom).
 
 - Several sources end up in one PDF; `pagebreak` starts each on a new page.
 - `INCLUDE help` sections are filled in, as in the Viewer.
@@ -16,7 +18,7 @@ Requires Stata 15 or later with the GUI (the Viewer); tested on Stata 19 for Win
 From a public GitHub repository:
 
 ```stata
-net install help2pdf, from("https://raw.githubusercontent.com/szabobarnaKI/help2pdf/main/") replace
+net install help2pdf, from("https://raw.githubusercontent.com/<user>/<repo>/main/<folder>") replace
 ```
 
 From a local folder holding `help2pdf.pkg`, `stata.toc`, `help2pdf.ado`, `help2pdf.sthlp`:

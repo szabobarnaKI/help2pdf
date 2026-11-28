@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.7  27nov2026}{...}
+{* *! version 0.1.8  28nov2026}{...}
 {viewerjumpto "Syntax" "help2pdf##syntax"}{...}
 {viewerjumpto "Description" "help2pdf##description"}{...}
 {viewerjumpto "Options" "help2pdf##options"}{...}
@@ -32,12 +32,17 @@ enclosed in double quotes.
 {synopt:{opt logo(on|off)}}show the Stata logo; default {cmd:logo(off)}{p_end}
 {synopt:{opt header(on|off)}}show the page header; default {cmd:header(off)}{p_end}
 {synopt:{opt fontsize(#)}}font size in points; default {cmd:fontsize(8)}{p_end}
+{synopt:{opt pagesize(size)}}{cmd:custom} (default), {cmd:letter}, {cmd:A4}, ...{p_end}
+{synopt:{opt pagewidth(#)}}page width in inches; default {cmd:6.125}{p_end}
+{synopt:{opt pageheight(#)}}page height in inches; default {cmd:8.75}{p_end}
+{synopt:{opt lmargin(#)}, {opt rmargin(#)}}left and right margin in inches; default {cmd:0.375}{p_end}
+{synopt:{opt tmargin(#)}, {opt bmargin(#)}}top and bottom margin in inches; default {cmd:0.5}{p_end}
 {synopt:{opt page:break}}start each source on a new page{p_end}
 {synopt:{opt nosep:arator}}do not draw a line between concatenated sources{p_end}
 {synopt:{opt keepview:er}}leave the Viewer window open after translating{p_end}
 {synopt:{opt keep:smcl(filename)}}keep the combined SMCL file under {it:filename}{p_end}
 {synopt:{it:translator_options}}any other {cmd:Viewer2pdf} option, e.g.
-{cmd:pagesize(A4)}, {cmd:lmargin(#)}, {cmd:headertext(}{it:string}{cmd:)}{p_end}
+{cmd:headertext(}{it:string}{cmd:)}{p_end}
 {synoptline}
 
 
@@ -50,6 +55,11 @@ and runs
 
 {phang2}
 {cmd:translate @Viewer} {it:target}{cmd:.pdf, translator(Viewer2pdf) logo(off) header(off) fontsize(8)}
+{cmd:pagesize(custom) pagewidth(6.125) pageheight(8.75) lmargin(0.375) rmargin(0.375) tmargin(0.5) bmargin(0.5)}
+
+{pstd}
+The page size is that of the Stata PDF manuals (6.125 x 8.75 inches). The side
+margins leave room for the 80-column lines of help files at {cmd:fontsize(8)}.
 
 {pstd}
 If several sources are given, their help files are concatenated into one
@@ -68,8 +78,13 @@ when missing.
 {opt replace} permits {cmd:help2pdf} to overwrite an existing file.
 
 {phang}
-{opt logo()}, {opt header()} and {opt fontsize()} override the defaults listed
-above. All other options are passed unchanged to {cmd:translate}; see
+{opt logo()}, {opt header()}, {opt fontsize()}, {opt pagesize()},
+{opt pagewidth()}, {opt pageheight()} and the four margin options override the
+defaults listed above. Type these options in full; an abbreviation is passed on
+as an extra option next to the default. A named {opt pagesize()}, such as
+{cmd:pagesize(letter)} or {cmd:pagesize(A4)}, drops the default page width and
+height. A larger {opt fontsize()} on the default page may wrap long lines;
+use {cmd:pagesize(A4)} or wider margins in that case. All other options are passed unchanged to {cmd:translate}; see
 {cmd:translator query Viewer2pdf} for the full list.
 
 {phang}
@@ -118,3 +133,4 @@ console Stata.
 {phang2}{cmd:. help2pdf regress logit probit using models.pdf, replace}{p_end}
 {phang2}{cmd:. help2pdf "C:\ado\personal\mycmd.sthlp" summarize using docs, fontsize(9) pagesize(A4)}{p_end}
 {phang2}{cmd:. help2pdf regress, header(on) logo(on) replace}{p_end}
+{phang2}{cmd:. help2pdf regress using reg_letter, pagesize(letter) lmargin(1) rmargin(1) replace}{p_end}

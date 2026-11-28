@@ -1,16 +1,34 @@
-*! version 0.1.7  27nov2026
+*! version 0.1.8  28nov2026
 *! help2pdf: translate one or more Stata help files to a single PDF via the Viewer
 program define help2pdf
 	version 15
 
 	syntax anything(name=sources id="command name or help file") [using/] ///
 		[, REPLACE LOGO(passthru) HEADER(passthru) FONTSIZE(passthru)     ///
+		   pagesize(string) pagewidth(passthru) pageheight(passthru)      ///
+		   lmargin(passthru) rmargin(passthru)                            ///
+		   tmargin(passthru) bmargin(passthru)                            ///
 		   NOSEParator PAGEbreak KEEPsmcl(string) KEEPVIEWer * ]
 
 	// ---- defaults for Viewer2pdf; user-specified values override ---------
 	if `"`logo'"'     == "" local logo     "logo(off)"
 	if `"`header'"'   == "" local header   "header(off)"
 	if `"`fontsize'"' == "" local fontsize "fontsize(8)"
+	// page of the Stata PDF manuals: 6.125 x 8.75 in (441 x 630 pt).
+	// Side margins of 3/8 in leave 5.375 in = 387 pt, enough for the
+	// 80-column lines of help files at fontsize(8) (80 x 4.8 pt = 384 pt).
+	// A named pagesize() (letter, A4, ...) switches off the custom size.
+	if `"`pagesize'"' == "" local pagesize custom
+	if lower(`"`pagesize'"') == "custom" {
+		if `"`pagewidth'"'  == "" local pagewidth  "pagewidth(6.125)"
+		if `"`pageheight'"' == "" local pageheight "pageheight(8.75)"
+	}
+	local pagesize `"pagesize(`pagesize')"'
+	if `"`lmargin'"' == "" local lmargin "lmargin(0.375)"
+	if `"`rmargin'"' == "" local rmargin "rmargin(0.375)"
+	if `"`tmargin'"' == "" local tmargin "tmargin(0.5)"
+	if `"`bmargin'"' == "" local bmargin "bmargin(0.5)"
+	local page `"`pagesize' `pagewidth' `pageheight' `lmargin' `rmargin' `tmargin' `bmargin'"'
 
 	// ---- resolve each source to a help file -------------------------------
 	local files
@@ -65,7 +83,7 @@ program define help2pdf
 	capture noisily {
 		`opencmd'
 		translate @Viewer `"`using'"', translator(Viewer2pdf) ///
-			`logo' `header' `fontsize' `options' `replace'
+			`logo' `header' `fontsize' `page' `options' `replace'
 	}
 	local rc = _rc
 	if "`keepviewer'" == "" {
