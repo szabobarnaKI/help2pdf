@@ -1,4 +1,4 @@
-*! version 0.2.0  28nov2026
+*! version 0.2.1  28nov2026
 *! help2pdf: translate one or more Stata help files to a single PDF
 program define help2pdf
 	version 15
@@ -127,31 +127,16 @@ program define _help2pdf_tset
 end
 
 
-// Read the stored page settings of a translator from "translator query"
-// output. Returns r(pagesize pagewidth pageheight lmargin rmargin tmargin
-// bmargin) (empty if not found).
+// Read the stored page settings of a translator: "translator query"
+// leaves every setting in r() (Stata 19), so it can run quietly.
+// Returns r(pagesize pagewidth pageheight lmargin rmargin tmargin bmargin).
 program define _help2pdf_pagequery, rclass
 	args tr
-	local keys pagesize pagewidth pageheight lmargin rmargin tmargin bmargin
-	tempfile base
-	local q `"`base'.log"'
-	tempname lg fh
-	quietly log using `"`q'"', text replace name(`lg')
-	noisily translator query `tr'
-	quietly log close `lg'
-	file open `fh' using `"`q'"', read text
-	file read `fh' line
-	while r(eof) == 0 {
-		foreach k of local keys {
-			if ustrregexm(`"`macval(line)'"', "(^|\s)`k'\s+\|\s+(\S+)") {
-				local `k' = ustrregexs(2)
-			}
-		}
-		file read `fh' line
+	quietly translator query `tr'
+	foreach k in pagesize pagewidth pageheight lmargin rmargin tmargin bmargin {
+		local `k' `"`r(`k')'"'
 	}
-	file close `fh'
-	capture erase `"`q'"'
-	foreach k of local keys {
+	foreach k in pagesize pagewidth pageheight lmargin rmargin tmargin bmargin {
 		return local `k' `"``k''"'
 	}
 end

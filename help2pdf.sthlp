@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.2.0  28nov2026}{...}
+{* *! version 0.2.1  28nov2026}{...}
 {viewerjumpto "Syntax" "help2pdf##syntax"}{...}
 {viewerjumpto "Description" "help2pdf##description"}{...}
 {viewerjumpto "Options" "help2pdf##options"}{...}
@@ -71,9 +71,8 @@ wide Viewer the text runs off the right edge of a small page.
 {pstd}
 {cmd:translate} does not accept {cmd:pagewidth()} and ignores the margin
 options, so {cmd:help2pdf} stores the page size and margins with
-{cmd:translator set} and puts your stored settings back afterwards. To read
-them, it runs {cmd:translator query}, whose table is shown in the Results
-window.
+{cmd:translator set} and puts your stored settings back afterwards (read
+quietly with {cmd:translator query}).
 
 {pstd}
 If several sources are given, their help files are concatenated into one
